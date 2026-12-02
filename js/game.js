@@ -200,6 +200,7 @@ function startGame() {
     explosions.length = 0;
     hitEffects.length = 0;
     deathEffects.length = 0;
+    blastEffects.length = 0;
 
     console.log("START 3: Combat initialized");
 
