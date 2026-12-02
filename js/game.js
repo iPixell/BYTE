@@ -196,6 +196,7 @@ function startGame() {
     input.attack = false;
 
     projectiles.length = 0;
+    projectileTrails.length = 0;
     explosions.length = 0;
     hitEffects.length = 0;
     deathEffects.length = 0;

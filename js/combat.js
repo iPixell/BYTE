@@ -1,4 +1,5 @@
 const projectiles = [];
+const projectileTrails = [];
 const explosions = [];
 const hitEffects = [];
 const deathEffects = [];
@@ -6,7 +7,6 @@ const deathEffects = [];
 window.attackCooldown = 0;
 
 console.log("COMBAT.JS BERHASIL DIMUAT");
-console.log("hitEffects:", typeof hitEffects);
 
 function createPixelParticles(x, y, color, amount, force = 1) {
   const particles = [];
@@ -115,9 +115,13 @@ function updateParticles(particles, drag = 0.97) {
 }
 
 function updateCombat() {
-  if (window.attackCooldown > 0) window.attackCooldown--;
+  if (window.attackCooldown > 0) {
+    window.attackCooldown--;
+  }
 
-  if (input.attack) shootProjectile();
+  if (input.attack) {
+    shootProjectile();
+  }
 
   // PROJECTILES
   for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -126,6 +130,15 @@ function updateCombat() {
     p.x += p.vx;
     p.y += p.vy;
     p.life--;
+
+    // Simpan jejak pixel projectile
+    projectileTrails.push({
+      x: p.x,
+      y: p.y,
+      life: 9,
+      maxLife: 9,
+      size: 2,
+    });
 
     if (
       p.life <= 0 ||
@@ -157,6 +170,15 @@ function updateCombat() {
 
         break;
       }
+    }
+  }
+
+  // UPDATE PROJECTILE TRAILS
+  for (let i = projectileTrails.length - 1; i >= 0; i--) {
+    projectileTrails[i].life--;
+
+    if (projectileTrails[i].life <= 0) {
+      projectileTrails.splice(i, 1);
     }
   }
 
@@ -205,9 +227,7 @@ function drawDyingEnemy(ctx, effect, x, y) {
   const progress = 1 - effect.life / effect.maxLife;
 
   ctx.save();
-
   ctx.globalAlpha = Math.max(0, 1 - progress);
-
   ctx.fillStyle = effect.color;
 
   const pieces = [
@@ -221,7 +241,6 @@ function drawDyingEnemy(ctx, effect, x, y) {
 
   for (let i = 0; i < pieces.length; i++) {
     const piece = pieces[i];
-
     const offset = progress * (i % 2 === 0 ? -8 : 8);
 
     ctx.fillRect(
@@ -241,31 +260,69 @@ function drawParticles(ctx, particles, cameraX, cameraY) {
     const y = Math.round(particle.y - cameraY);
 
     ctx.save();
-
     ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
-
     ctx.fillStyle = particle.color;
-
     ctx.fillRect(x, y, particle.size, particle.size);
+    ctx.restore();
+  }
+}
+
+function drawProjectileTrails(ctx, cameraX, cameraY) {
+  for (const trail of projectileTrails) {
+    const x = Math.round(trail.x - cameraX);
+    const y = Math.round(trail.y - cameraY);
+
+    const alpha = trail.life / trail.maxLife;
+
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.65;
+
+    ctx.fillStyle = "#087dff";
+    ctx.fillRect(x - 2, y - 2, 5, 5);
+
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "#35eaff";
+    ctx.fillRect(x - 1, y - 1, 3, 3);
 
     ctx.restore();
   }
 }
 
+function drawEnergyBolt(ctx, x, y) {
+  ctx.save();
+
+  // Lapisan cahaya luar
+  ctx.globalAlpha = 0.18;
+  ctx.fillStyle = "#00aaff";
+  ctx.fillRect(x - 6, y - 6, 13, 13);
+
+  // Lapisan cahaya tengah
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = "#087dff";
+  ctx.fillRect(x - 4, y - 4, 9, 9);
+
+  // Inti energi cyan
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#35eaff";
+  ctx.fillRect(x - 2, y - 2, 5, 5);
+
+  // Inti putih
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x - 1, y - 1, 2, 2);
+
+  ctx.restore();
+}
+
 function drawCombat(ctx, cameraX, cameraY) {
+  // PROJECTILE TRAILS
+  drawProjectileTrails(ctx, cameraX, cameraY);
+
   // PROJECTILES
   for (const p of projectiles) {
     const x = Math.round(p.x - cameraX);
     const y = Math.round(p.y - cameraY);
 
-    ctx.fillStyle = "rgba(50,210,255,0.25)";
-    ctx.fillRect(x - 5, y - 5, 11, 11);
-
-    ctx.fillStyle = "#35eaff";
-    ctx.fillRect(x - 2, y - 2, 5, 5);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(x - 1, y - 1, 2, 2);
+    drawEnergyBolt(ctx, x, y);
   }
 
   // HIT EFFECTS
@@ -277,12 +334,10 @@ function drawCombat(ctx, cameraX, cameraY) {
     const radius = 3 + progress * 10;
 
     ctx.save();
-
     ctx.globalAlpha = 1 - progress;
 
     ctx.strokeStyle = "#35eaff";
     ctx.lineWidth = 2;
-
     ctx.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
 
     ctx.fillStyle = "#ffffff";
@@ -299,7 +354,6 @@ function drawCombat(ctx, cameraX, cameraY) {
     const y = Math.round(effect.y - cameraY);
 
     drawDyingEnemy(ctx, effect, x, y);
-
     drawParticles(ctx, effect.particles, cameraX, cameraY);
   }
 
@@ -309,16 +363,13 @@ function drawCombat(ctx, cameraX, cameraY) {
     const y = Math.round(explosion.y - cameraY);
 
     const progress = 1 - explosion.life / explosion.maxLife;
-
     const radius = 2 + progress * 10;
 
     ctx.save();
-
     ctx.globalAlpha = 1 - progress;
 
     ctx.strokeStyle = "#ff35d3";
     ctx.lineWidth = 2;
-
     ctx.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
 
     ctx.fillStyle = "#35eaff";
