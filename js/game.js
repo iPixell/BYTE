@@ -105,9 +105,9 @@ function renderGame() {
 
   drawTerminal(ctx, camera.x, camera.y);
 
-  drawCombat(ctx, camera.x, camera.y);
-
   drawEnemies(ctx, camera.x, camera.y);
+
+  drawCombat(ctx, camera.x, camera.y);
 
   if (damageCooldown > 0 && Math.floor(Date.now() / 100) % 2 === 0) {
     return;
@@ -169,43 +169,75 @@ function gameLoop() {
 }
 
 function startGame() {
-  document.getElementById("mainMenu").classList.add("hidden");
-  document.getElementById("gameScreen").classList.remove("hidden");
+  const message = document.querySelector(".game-message");
 
-  player.x = 120;
-  player.y = 80;
-  player.direction = "down";
+  try {
+    document.getElementById("mainMenu").classList.add("hidden");
+    document.getElementById("gameScreen").classList.remove("hidden");
 
-  totalData = 0;
-  totalGlitchFragments = 0;
+    message.textContent = "INITIALIZING GAME...";
+    message.style.display = "block";
+    message.style.color = "#44eaff";
 
-  energy = maxEnergy;
-  damageCooldown = 0;
-  attackCooldown = 0;
-  input.attack = false;
+    console.log("START 1: Game screen opened");
 
-  projectiles.length = 0;
-  explosions.length = 0;
+    player.x = 120;
+    player.y = 80;
+    player.direction = "down";
 
-  dataBits.forEach((bit) => (bit.active = true));
-  glitchBits.forEach((bit) => (bit.active = true));
+    totalData = 0;
+    totalGlitchFragments = 0;
 
-  updateZoneHUD();
-  resetEnemies();
+    console.log("START 2: Player initialized");
 
-  document.getElementById("energyCounter").textContent = "100";
+    energy = maxEnergy;
+    damageCooldown = 0;
+    attackCooldown = 0;
+    input.attack = false;
 
-  camera.x = 0;
-  camera.y = 0;
+    projectiles.length = 0;
+    explosions.length = 0;
+    hitEffects.length = 0;
+    deathEffects.length = 0;
 
-  gamePaused = false;
-  gameRunning = true;
+    console.log("START 3: Combat initialized");
 
-  document.getElementById("pauseOverlay").classList.add("hidden");
+    dataBits.forEach((bit) => (bit.active = true));
+    glitchBits.forEach((bit) => (bit.active = true));
 
-  collectionEffects = [];
-  initializeWorldEffects();
-  gameLoop();
+    updateZoneHUD();
+    resetEnemies();
+
+    console.log("START 4: Enemies initialized");
+
+    document.getElementById("energyCounter").textContent = "100";
+
+    camera.x = 0;
+    camera.y = 0;
+
+    gamePaused = false;
+    gameRunning = true;
+
+    document.getElementById("pauseOverlay").classList.add("hidden");
+
+    collectionEffects = [];
+
+    initializeWorldEffects();
+
+    console.log("START 5: World initialized");
+
+    ctx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+    gameLoop();
+  } catch (error) {
+    gameRunning = false;
+
+    console.error("START GAME ERROR:", error);
+
+    message.textContent = "ERROR: " + error.message;
+    message.style.color = "#ff465c";
+    message.style.display = "block";
+  }
 }
 
 function togglePause() {

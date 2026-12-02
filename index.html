@@ -12,6 +12,7 @@
 
     <link rel="stylesheet" href="css/style.css" />
   </head>
+
   <body>
     <canvas id="background"></canvas>
 
@@ -97,7 +98,9 @@
       </section>
 
       <div class="game-message">COLLECT DATA BITS TO EXPLORE THE NETWORK</div>
+
       <button id="connectButton" class="hidden">CONNECT NODE</button>
+
       <button
         id="zoneButton"
         class="interact-button hidden"
@@ -105,13 +108,14 @@
       >
         ENTER GLITCH ZONE
       </button>
+
       <button id="interactButton" class="interact-button hidden">
         [ E ] INTERACT
       </button>
+
       <button id="upgradeButton" class="upgrade-button">SYSTEM UPGRADE</button>
 
       <!-- MOBILE CONTROLS -->
-
       <section class="mobile-controls">
         <div class="dpad">
           <button class="control-btn up" data-dir="up">▲</button>
@@ -126,12 +130,15 @@
         </button>
       </section>
 
+      <!-- PAUSE -->
       <div id="pauseOverlay" class="pause-overlay hidden">
         <div class="pause-panel">
           <h2>SYSTEM PAUSED</h2>
           <p>CONNECTION SUSPENDED</p>
-          <button id="resumeButton" class="menu-button primary">RESUME</button>
-          <button id="exitButton" class="menu-button">EXIT TO MENU</button>
+
+          <button class="menu-button primary" id="resumeButton">RESUME</button>
+
+          <button class="menu-button" id="exitButton">EXIT TO MENU</button>
         </div>
       </div>
 
@@ -164,11 +171,10 @@
         </div>
       </div>
 
-      <!-- NETWORK CONNECTION PANEL -->
+      <!-- NETWORK CONNECTION -->
       <div id="networkPanel" class="upgrade-panel hidden">
         <div class="upgrade-content">
           <h2>NETWORK CONNECTION</h2>
-
           <p>NODE DETECTED</p>
 
           <div class="upgrade-item">
@@ -183,7 +189,7 @@
         </div>
       </div>
 
-      <!-- NETWORK PUZZLE PANEL -->
+      <!-- NETWORK PUZZLE -->
       <div id="puzzlePanel" class="upgrade-panel hidden">
         <div class="upgrade-content">
           <h2>NETWORK ACCESS</h2>
@@ -205,6 +211,7 @@
         </div>
       </div>
 
+      <!-- SYSTEM UPGRADE -->
       <div id="upgradePanel" class="upgrade-panel hidden">
         <div class="upgrade-content">
           <h2>SYSTEM UPGRADE</h2>
@@ -241,7 +248,6 @@
     <div id="archivePanel" class="upgrade-panel hidden">
       <div class="upgrade-content">
         <h2>DATA ARCHIVE</h2>
-
         <p>DATABASE: SERVER CORE</p>
 
         <div class="upgrade-item">
@@ -285,298 +291,8 @@
     <script src="js/network-puzzle.js"></script>
     <script src="js/controls.js"></script>
     <script src="js/enemies.js"></script>
-    <script src="js/combat.js"></script>
     <script src="js/upgrades.js"></script>
-    <script src="js/terminal.js"></script>
-    <script src="js/game.js"></script>
-    <script src="js/main.js"></script>
-  </body>
-</html>
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
-    <meta name="theme-color" content="#080b18" />
-
-    <title>BYTE: A Digital Universe</title>
-
-    <link rel="stylesheet" href="css/style.css" />
-  </head>
-  <body>
-    <canvas id="background"></canvas>
-
-    <!-- MAIN MENU -->
-    <main class="menu-container" id="mainMenu">
-      <div class="system-status">
-        <span class="status-dot"></span>
-        SYSTEM ONLINE
-        <span class="version">SYS.V01.0</span>
-      </div>
-
-      <section class="logo-section">
-        <div class="core">
-          <div class="core-ring ring-one"></div>
-          <div class="core-ring ring-two"></div>
-          <div class="core-center"></div>
-        </div>
-
-        <h1 class="game-title">BYTE</h1>
-        <p class="game-subtitle">A DIGITAL UNIVERSE</p>
-
-        <div class="title-line"></div>
-
-        <p class="description">EXPLORE THE UNKNOWN DIGITAL WORLD</p>
-      </section>
-
-      <nav class="menu-buttons">
-        <button class="menu-button primary" id="startButton">
-          <span class="button-icon">▶</span>
-          START GAME
-          <span class="button-arrow">›</span>
-        </button>
-
-        <button class="menu-button" id="archiveButton">
-          <span class="button-icon">▤</span>
-          DATA ARCHIVE
-          <span class="button-arrow">›</span>
-        </button>
-
-        <button class="menu-button" id="settingsButton">
-          <span class="button-icon">⚙</span>
-          SETTINGS
-          <span class="button-arrow">›</span>
-        </button>
-      </nav>
-
-      <footer class="menu-footer">
-        <span>CYBERSPACE NETWORK</span>
-        <span>BUILD 002</span>
-      </footer>
-    </main>
-
-    <!-- GAME SCREEN -->
-    <main id="gameScreen" class="game-screen hidden">
-      <header class="game-hud">
-        <div>
-          <span class="hud-label">CURRENT SERVER</span>
-          <div class="hud-value">SERVER CORE</div>
-        </div>
-
-        <div class="hud-data">
-          <span class="hud-label">DATA BITS</span>
-          <div class="hud-value">
-            <span id="dataCounter">0</span>
-          </div>
-        </div>
-
-        <div class="hud-data">
-          <span class="hud-label">ENERGY</span>
-          <div class="hud-value"><span id="energyCounter">100</span>%</div>
-        </div>
-
-        <button id="pauseButton" class="pause-button">Ⅱ</button>
-      </header>
-
-      <section class="game-area">
-        <canvas id="gameCanvas" width="240" height="160"></canvas>
-
-        <div class="location-label">
-          <span class="status-dot"></span>
-          SERVER CORE / SECTOR 01
-        </div>
-      </section>
-
-      <div class="game-message">COLLECT DATA BITS TO EXPLORE THE NETWORK</div>
-      <button id="connectButton" class="hidden">CONNECT NODE</button>
-      <button id="interactButton" class="interact-button hidden">
-        [ E ] INTERACT
-      </button>
-      <button id="zoneButton" class="interact-button hidden">
-        ENTER GLITCH ZONE
-      </button>
-      <button id="upgradeButton" class="upgrade-button">SYSTEM UPGRADE</button>
-
-      <!-- MOBILE CONTROLS -->
-
-      <section class="mobile-controls">
-        <div class="dpad">
-          <button class="control-btn up" data-dir="up">▲</button>
-          <button class="control-btn left" data-dir="left">◀</button>
-          <button class="control-btn down" data-dir="down">▼</button>
-          <button class="control-btn right" data-dir="right">▶</button>
-        </div>
-
-        <button id="attackButton" class="attack-button">
-          <span>✦</span>
-          ATTACK
-        </button>
-      </section>
-
-      <div id="pauseOverlay" class="pause-overlay hidden">
-        <div class="pause-panel">
-          <h2>SYSTEM PAUSED</h2>
-          <p>CONNECTION SUSPENDED</p>
-          <button id="resumeButton" class="menu-button primary">RESUME</button>
-          <button id="exitButton" class="menu-button">EXIT TO MENU</button>
-        </div>
-      </div>
-
-      <!-- SYSTEM TERMINAL -->
-      <div id="terminalPanel" class="upgrade-panel hidden">
-        <div class="upgrade-content terminal-content">
-          <div class="terminal-header">
-            <span class="status-dot"></span>
-            SYSTEM TERMINAL
-            <span>SC-001</span>
-          </div>
-
-          <h2>SERVER CORE</h2>
-          <p>CONNECTION ESTABLISHED</p>
-
-          <pre id="terminalOutput">TYPE HELP TO VIEW COMMANDS.</pre>
-
-          <div class="terminal-input-area">
-            <span>&gt;</span>
-            <input
-              id="terminalCommand"
-              type="text"
-              placeholder="ENTER COMMAND..."
-              autocomplete="off"
-            />
-            <button id="runCommandButton">RUN</button>
-          </div>
-
-          <button id="closeTerminalButton">DISCONNECT</button>
-        </div>
-      </div>
-
-      <!-- NETWORK CONNECTION PANEL -->
-      <div id="networkPanel" class="upgrade-panel hidden">
-        <div class="upgrade-content">
-          <h2>NETWORK CONNECTION</h2>
-
-          <p>NODE DETECTED</p>
-
-          <div class="upgrade-item">
-            <h3>SERVER NODE</h3>
-            <p>Establish connection with this network node.</p>
-            <p>STATUS: <span id="nodeStatus">OFFLINE</span></p>
-          </div>
-
-          <button id="confirmConnectButton">ESTABLISH CONNECTION</button>
-
-          <button id="closeNetworkButton">CLOSE</button>
-        </div>
-      </div>
-
-      <!-- NETWORK PUZZLE PANEL -->
-      <div id="puzzlePanel" class="upgrade-panel hidden">
-        <div class="upgrade-content">
-          <h2>NETWORK ACCESS</h2>
-          <p>CONNECT THE NODES IN THE CORRECT ORDER</p>
-
-          <div class="upgrade-item">
-            <p id="puzzleStatus">FOLLOW THE SEQUENCE</p>
-            <h3 id="puzzleProgress">0 / 4</h3>
-          </div>
-
-          <div class="puzzle-grid">
-            <button onclick="selectPuzzleNode(1)">01</button>
-            <button onclick="selectPuzzleNode(2)">02</button>
-            <button onclick="selectPuzzleNode(3)">03</button>
-            <button onclick="selectPuzzleNode(4)">04</button>
-          </div>
-
-          <button id="closePuzzleButton">ABORT CONNECTION</button>
-        </div>
-      </div>
-
-      <div id="upgradePanel" class="upgrade-panel hidden">
-        <div class="upgrade-content">
-          <h2>SYSTEM UPGRADE</h2>
-
-          <p>AVAILABLE DATA: <span id="upgradeData">0</span></p>
-
-          <div class="upgrade-item">
-            <h3>SPEED</h3>
-            <p>Increase BYTE movement speed.</p>
-            <p>LEVEL: <span id="speedLevel">0</span>/5</p>
-            <button onclick="buyUpgrade('speed')">UPGRADE - 5 DATA</button>
-          </div>
-
-          <div class="upgrade-item">
-            <h3>ENERGY BOLT</h3>
-            <p>Increase projectile damage.</p>
-            <p>LEVEL: <span id="boltLevel">0</span>/5</p>
-            <button onclick="buyUpgrade('bolt')">UPGRADE - 3 DATA</button>
-          </div>
-
-          <div class="upgrade-item">
-            <h3>ENERGY CAPACITY</h3>
-            <p>Increase maximum Energy.</p>
-            <p>LEVEL: <span id="energyLevel">0</span>/5</p>
-            <button onclick="buyUpgrade('energy')">UPGRADE - 6 DATA</button>
-          </div>
-
-          <button id="closeUpgradeButton">CLOSE</button>
-        </div>
-      </div>
-    </main>
-
-    <!-- DATA ARCHIVE -->
-    <div id="archivePanel" class="upgrade-panel hidden">
-      <div class="upgrade-content">
-        <h2>DATA ARCHIVE</h2>
-
-        <p>DATABASE: SERVER CORE</p>
-
-        <div class="upgrade-item">
-          <h3>VIRUS</h3>
-          <p>A hostile digital entity that attacks system users.</p>
-        </div>
-
-        <div class="upgrade-item">
-          <h3>GLITCH</h3>
-          <p>A digital anomaly that causes unstable behavior.</p>
-        </div>
-
-        <div class="upgrade-item">
-          <h3>MALWARE</h3>
-          <p>A malicious program that disrupts digital systems.</p>
-        </div>
-
-        <div class="upgrade-item">
-          <h3>SERVER</h3>
-          <p>A system that processes and stores digital information.</p>
-        </div>
-
-        <div class="upgrade-item">
-          <h3>NETWORK</h3>
-          <p>A connection between multiple digital systems.</p>
-        </div>
-
-        <div class="upgrade-item">
-          <h3>DATA</h3>
-          <p>Information stored and processed by digital systems.</p>
-        </div>
-
-        <button id="closeArchiveButton">CLOSE ARCHIVE</button>
-      </div>
-    </div>
-
-    <!-- GAME SCRIPTS -->
-    <script src="js/player.js"></script>
-    <script src="js/world.js"></script>
-    <script src="js/network.js"></script>
-    <script src="js/network-puzzle.js"></script>
-    <script src="js/controls.js"></script>
-    <script src="js/enemies.js"></script>
     <script src="js/combat.js"></script>
-    <script src="js/upgrades.js"></script>
     <script src="js/terminal.js"></script>
     <script src="js/zones.js"></script>
     <script src="js/game.js"></script>

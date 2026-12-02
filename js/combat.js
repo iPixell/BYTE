@@ -1,10 +1,44 @@
 const projectiles = [];
 const explosions = [];
+const hitEffects = [];
+const deathEffects = [];
 
-let attackCooldown = 0;
+window.attackCooldown = 0;
+
+console.log("COMBAT.JS BERHASIL DIMUAT");
+console.log("hitEffects:", typeof hitEffects);
+
+function createPixelParticles(x, y, color, amount, force = 1) {
+  const particles = [];
+
+  for (let i = 0; i < amount; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = (0.8 + Math.random() * 2.5) * force;
+    const life = 24 + Math.floor(Math.random() * 16);
+
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: Math.random() > 0.5 ? 2 : 1,
+      color,
+      life,
+      maxLife: life,
+    });
+  }
+
+  return particles;
+}
+
+function getEnemyColor(enemy) {
+  if (enemy.type === "virus") return "#ff315f";
+  if (enemy.type === "glitch") return "#c77dff";
+  return "#ff9b54";
+}
 
 function shootProjectile() {
-  if (attackCooldown > 0) return;
+  if (window.attackCooldown > 0) return;
 
   const directions = {
     up: { x: 0, y: -1 },
@@ -23,19 +57,69 @@ function shootProjectile() {
     life: 55,
   });
 
-  attackCooldown = 18;
+  window.attackCooldown = 18;
+}
+
+function createHitEffect(enemy) {
+  const color = getEnemyColor(enemy);
+
+  hitEffects.push({
+    x: enemy.x,
+    y: enemy.y,
+    life: 18,
+    maxLife: 18,
+    particles: createPixelParticles(enemy.x, enemy.y, color, 14, 1.5),
+  });
+
+  enemy.hitFlash = 9;
+  enemy.hitX = -0.8;
+  enemy.hitY = -0.8;
+}
+
+function createDeathEffect(enemy) {
+  const color = getEnemyColor(enemy);
+
+  deathEffects.push({
+    x: enemy.x,
+    y: enemy.y,
+    type: enemy.type,
+    color,
+    life: 42,
+    maxLife: 42,
+    particles: createPixelParticles(enemy.x, enemy.y, color, 32, 2.2),
+  });
+
+  explosions.push({
+    x: enemy.x,
+    y: enemy.y,
+    life: 24,
+    maxLife: 24,
+  });
+
+  enemy.active = false;
+}
+
+function updateParticles(particles, drag = 0.97) {
+  for (const particle of particles) {
+    particle.x += particle.vx;
+    particle.y += particle.vy;
+
+    particle.vx *= drag;
+    particle.vy *= drag;
+
+    particle.vy += 0.025;
+    particle.life--;
+  }
+
+  return particles.filter((p) => p.life > 0);
 }
 
 function updateCombat() {
-  if (attackCooldown > 0) {
-    attackCooldown--;
-  }
+  if (window.attackCooldown > 0) window.attackCooldown--;
 
-  if (input.attack) {
-    shootProjectile();
-  }
+  if (input.attack) shootProjectile();
 
-  // Update projectiles
+  // PROJECTILES
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
 
@@ -54,26 +138,21 @@ function updateCombat() {
       continue;
     }
 
-    // Projectile collision
-    for (const virus of viruses) {
-      if (!virus.active) continue;
+    for (const enemy of viruses) {
+      if (!enemy.active) continue;
 
-      const dx = p.x - virus.x;
-      const dy = p.y - virus.y;
+      const dx = p.x - enemy.x;
+      const dy = p.y - enemy.y;
 
-      if (Math.sqrt(dx * dx + dy * dy) < 9) {
-        virus.health -= boltDamage;
+      if (Math.hypot(dx, dy) < 9) {
+        enemy.health -= boltDamage;
+
+        createHitEffect(enemy);
 
         projectiles.splice(i, 1);
 
-        if (virus.health <= 0) {
-          virus.active = false;
-
-          explosions.push({
-            x: virus.x,
-            y: virus.y,
-            life: 15,
-          });
+        if (enemy.health <= 0) {
+          createDeathEffect(enemy);
         }
 
         break;
@@ -81,7 +160,38 @@ function updateCombat() {
     }
   }
 
-  // Update explosions
+  // ENEMY HIT ANIMATION
+  for (const enemy of viruses) {
+    if (enemy.hitFlash > 0) {
+      enemy.hitFlash--;
+    }
+  }
+
+  // HIT EFFECTS
+  for (let i = hitEffects.length - 1; i >= 0; i--) {
+    const effect = hitEffects[i];
+
+    effect.life--;
+    effect.particles = updateParticles(effect.particles, 0.94);
+
+    if (effect.life <= 0) {
+      hitEffects.splice(i, 1);
+    }
+  }
+
+  // DEATH EFFECTS
+  for (let i = deathEffects.length - 1; i >= 0; i--) {
+    const effect = deathEffects[i];
+
+    effect.life--;
+    effect.particles = updateParticles(effect.particles, 0.97);
+
+    if (effect.life <= 0) {
+      deathEffects.splice(i, 1);
+    }
+  }
+
+  // EXPLOSIONS
   for (let i = explosions.length - 1; i >= 0; i--) {
     explosions[i].life--;
 
@@ -91,14 +201,65 @@ function updateCombat() {
   }
 }
 
+function drawDyingEnemy(ctx, effect, x, y) {
+  const progress = 1 - effect.life / effect.maxLife;
+
+  ctx.save();
+
+  ctx.globalAlpha = Math.max(0, 1 - progress);
+
+  ctx.fillStyle = effect.color;
+
+  const pieces = [
+    [-5, -4, 3, 3],
+    [-1, -5, 3, 3],
+    [3, -3, 3, 3],
+    [-4, 1, 3, 3],
+    [1, 1, 3, 3],
+    [-1, 5, 3, 2],
+  ];
+
+  for (let i = 0; i < pieces.length; i++) {
+    const piece = pieces[i];
+
+    const offset = progress * (i % 2 === 0 ? -8 : 8);
+
+    ctx.fillRect(
+      x + piece[0] + offset,
+      y + piece[1] + progress * 7,
+      piece[2],
+      piece[3],
+    );
+  }
+
+  ctx.restore();
+}
+
+function drawParticles(ctx, particles, cameraX, cameraY) {
+  for (const particle of particles) {
+    const x = Math.round(particle.x - cameraX);
+    const y = Math.round(particle.y - cameraY);
+
+    ctx.save();
+
+    ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+
+    ctx.fillStyle = particle.color;
+
+    ctx.fillRect(x, y, particle.size, particle.size);
+
+    ctx.restore();
+  }
+}
+
 function drawCombat(ctx, cameraX, cameraY) {
-  // Energy projectiles
+  // PROJECTILES
   for (const p of projectiles) {
     const x = Math.round(p.x - cameraX);
     const y = Math.round(p.y - cameraY);
 
-    ctx.fillStyle = "rgba(50, 210, 255, 0.3)";
-    ctx.fillRect(x - 4, y - 4, 9, 9);
+    ctx.fillStyle = "rgba(50,210,255,0.25)";
+    ctx.fillRect(x - 5, y - 5, 11, 11);
 
     ctx.fillStyle = "#35eaff";
     ctx.fillRect(x - 2, y - 2, 5, 5);
@@ -107,18 +268,69 @@ function drawCombat(ctx, cameraX, cameraY) {
     ctx.fillRect(x - 1, y - 1, 2, 2);
   }
 
-  // Pixel explosions
+  // HIT EFFECTS
+  for (const effect of hitEffects) {
+    const x = Math.round(effect.x - cameraX);
+    const y = Math.round(effect.y - cameraY);
+
+    const progress = 1 - effect.life / effect.maxLife;
+    const radius = 3 + progress * 10;
+
+    ctx.save();
+
+    ctx.globalAlpha = 1 - progress;
+
+    ctx.strokeStyle = "#35eaff";
+    ctx.lineWidth = 2;
+
+    ctx.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x - 3, y - 3, 6, 6);
+
+    ctx.restore();
+
+    drawParticles(ctx, effect.particles, cameraX, cameraY);
+  }
+
+  // DEATH EFFECTS
+  for (const effect of deathEffects) {
+    const x = Math.round(effect.x - cameraX);
+    const y = Math.round(effect.y - cameraY);
+
+    drawDyingEnemy(ctx, effect, x, y);
+
+    drawParticles(ctx, effect.particles, cameraX, cameraY);
+  }
+
+  // EXPLOSIONS
   for (const explosion of explosions) {
     const x = Math.round(explosion.x - cameraX);
     const y = Math.round(explosion.y - cameraY);
 
-    const size = Math.max(1, Math.floor(explosion.life / 3));
+    const progress = 1 - explosion.life / explosion.maxLife;
 
-    ctx.fillStyle = "#ff4ce8";
-    ctx.fillRect(x - size, y - size, size * 2, size * 2);
+    const radius = 2 + progress * 10;
 
-    ctx.fillStyle = "#50eaff";
-    ctx.fillRect(x - size - 2, y, 2, 2);
-    ctx.fillRect(x + size, y, 2, 2);
+    ctx.save();
+
+    ctx.globalAlpha = 1 - progress;
+
+    ctx.strokeStyle = "#ff35d3";
+    ctx.lineWidth = 2;
+
+    ctx.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
+
+    ctx.fillStyle = "#35eaff";
+
+    ctx.fillRect(x - radius - 3, y, 3, 2);
+    ctx.fillRect(x + radius, y, 3, 2);
+    ctx.fillRect(x, y - radius - 3, 2, 3);
+    ctx.fillRect(x, y + radius, 2, 3);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x - 2, y - 2, 4, 4);
+
+    ctx.restore();
   }
 }

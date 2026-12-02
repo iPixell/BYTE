@@ -7,7 +7,11 @@ const viruses = [
     startY: 70,
     speed: 0.35,
     health: 3,
+    maxHealth: 3,
     active: true,
+    hitFlash: 0,
+    hitX: 0,
+    hitY: 0,
   },
   {
     type: "glitch",
@@ -17,10 +21,14 @@ const viruses = [
     startY: 200,
     speed: 0.65,
     health: 2,
+    maxHealth: 2,
     active: true,
     timer: 0,
     dirX: 1,
-    dirY: 0,
+    dirY: 1,
+    hitFlash: 0,
+    hitX: 0,
+    hitY: 0,
   },
   {
     type: "malware",
@@ -30,208 +38,208 @@ const viruses = [
     startY: 90,
     speed: 0.4,
     health: 5,
+    maxHealth: 5,
     active: true,
     direction: 1,
+    hitFlash: 0,
+    hitX: 0,
+    hitY: 0,
   },
 ];
 
 let energy = 100;
 let damageCooldown = 0;
 
-// Reset all enemies
 function resetEnemies() {
-  for (const enemy of viruses) {
+  viruses.forEach((enemy) => {
     enemy.x = enemy.startX;
     enemy.y = enemy.startY;
     enemy.active = true;
-
-    if (enemy.type === "virus") {
-      enemy.health = 3;
-    }
+    enemy.health = enemy.maxHealth;
+    enemy.hitFlash = 0;
+    enemy.hitX = 0;
+    enemy.hitY = 0;
 
     if (enemy.type === "glitch") {
-      enemy.health = 2;
       enemy.timer = 0;
       enemy.dirX = 1;
-      enemy.dirY = 0;
+      enemy.dirY = 1;
     }
 
     if (enemy.type === "malware") {
-      enemy.health = 5;
       enemy.direction = 1;
     }
+  });
+
+  energy = 100;
+  damageCooldown = 0;
+
+  const energyCounter = document.getElementById("energyCounter");
+  if (energyCounter) {
+    energyCounter.textContent = energy + "%";
   }
 }
 
-// Update enemy AI
 function updateEnemies() {
-  for (const enemy of viruses) {
-    if (!enemy.active) continue;
+  if (damageCooldown > 0) {
+    damageCooldown--;
+  }
 
-    const dx = player.x - enemy.x;
-    const dy = player.y - enemy.y;
+  viruses.forEach((enemy) => {
+    if (!enemy.active) return;
 
-    const distance = Math.sqrt(dx * dx + dy * dy);
-
-    // VIRUS: Chase BYTE
+    // Virus mengejar player
     if (enemy.type === "virus") {
+      const dx = player.x - enemy.x;
+      const dy = player.y - enemy.y;
+      const distance = Math.hypot(dx, dy);
+
       if (distance > 0) {
         enemy.x += (dx / distance) * enemy.speed;
         enemy.y += (dy / distance) * enemy.speed;
       }
     }
 
-    // GLITCH: Random movement
+    // Glitch bergerak tidak beraturan
     if (enemy.type === "glitch") {
       enemy.timer++;
 
-      if (enemy.timer >= 35) {
+      if (enemy.timer > 45) {
         enemy.dirX = Math.random() * 2 - 1;
         enemy.dirY = Math.random() * 2 - 1;
-
-        const magnitude =
-          Math.sqrt(enemy.dirX * enemy.dirX + enemy.dirY * enemy.dirY) || 1;
-
-        enemy.dirX /= magnitude;
-        enemy.dirY /= magnitude;
-
         enemy.timer = 0;
       }
 
       enemy.x += enemy.dirX * enemy.speed;
       enemy.y += enemy.dirY * enemy.speed;
 
-      // Keep GLITCH inside its patrol area
-      if (enemy.x < enemy.startX - 35 || enemy.x > enemy.startX + 35) {
+      if (Math.abs(enemy.x - enemy.startX) > 35) {
         enemy.dirX *= -1;
       }
 
-      if (enemy.y < enemy.startY - 35 || enemy.y > enemy.startY + 35) {
+      if (Math.abs(enemy.y - enemy.startY) > 35) {
         enemy.dirY *= -1;
       }
-
-      enemy.x = Math.max(
-        enemy.startX - 35,
-        Math.min(enemy.startX + 35, enemy.x),
-      );
-
-      enemy.y = Math.max(
-        enemy.startY - 35,
-        Math.min(enemy.startY + 35, enemy.y),
-      );
     }
 
-    // MALWARE: Patrol horizontally
+    // Malware bergerak horizontal
     if (enemy.type === "malware") {
-      enemy.x += enemy.speed * enemy.direction;
+      enemy.x += enemy.direction * enemy.speed;
 
-      if (enemy.x > enemy.startX + 35) {
-        enemy.direction = -1;
-      }
-
-      if (enemy.x < enemy.startX - 35) {
-        enemy.direction = 1;
+      if (Math.abs(enemy.x - enemy.startX) > 35) {
+        enemy.direction *= -1;
       }
     }
 
-    // Collision with BYTE
-    const collisionX = player.x - enemy.x;
-    const collisionY = player.y - enemy.y;
+    // Tabrakan dengan player
+    const distanceToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
 
-    const collisionDistance = Math.sqrt(
-      collisionX * collisionX + collisionY * collisionY,
-    );
-
-    if (collisionDistance < 9 && damageCooldown <= 0) {
-      energy = Math.max(0, energy - 10);
-
+    if (distanceToPlayer < 9 && damageCooldown <= 0) {
+      energy -= 10;
       damageCooldown = 60;
 
-      document.getElementById("energyCounter").textContent = energy;
-    }
-  }
+      if (energy < 0) {
+        energy = 0;
+      }
 
-  if (damageCooldown > 0) {
-    damageCooldown--;
-  }
+      const energyCounter = document.getElementById("energyCounter");
+      if (energyCounter) {
+        energyCounter.textContent = energy + "%";
+      }
+    }
+
+    // Kurangi durasi animasi terkena serangan
+    if (enemy.hitFlash > 0) {
+      enemy.hitFlash--;
+    }
+  });
 }
 
-// Draw enemy sprites
-function drawEnemies(ctx, cameraX, cameraY) {
-  for (const enemy of viruses) {
-    if (!enemy.active) continue;
+function drawEnemies(ctx, cameraX = 0, cameraY = 0) {
+  viruses.forEach((enemy) => {
+    if (!enemy.active) return;
 
     const x = Math.round(enemy.x - cameraX);
     const y = Math.round(enemy.y - cameraY);
 
-    // VIRUS
-    if (enemy.type === "virus") {
-      ctx.fillStyle = "rgba(255, 40, 100, 0.2)";
+    // Animasi reaksi terkena serangan
+    if (enemy.hitFlash > 0) {
+      ctx.save();
+
+      ctx.globalAlpha = Math.min(1, enemy.hitFlash / 8);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x - 8, y - 8, 17, 17);
+
+      ctx.fillStyle = "#35eaff";
       ctx.fillRect(x - 6, y - 6, 13, 13);
 
+      ctx.restore();
+    }
+
+    // Animasi getaran saat terkena serangan
+    const shake = enemy.hitFlash > 0 ? (Math.random() - 0.5) * 3 : 0;
+
+    const drawX = Math.round(x + shake);
+
+    // VIRUS
+    if (enemy.type === "virus") {
       ctx.fillStyle = "#ff315f";
-      ctx.fillRect(x - 3, y - 3, 7, 7);
-      ctx.fillRect(x - 5, y - 1, 11, 3);
-      ctx.fillRect(x - 1, y - 6, 3, 3);
-      ctx.fillRect(x - 1, y + 4, 3, 3);
+      ctx.fillRect(drawX - 4, y - 4, 8, 8);
+
+      ctx.fillStyle = "#ff6688";
+      ctx.fillRect(drawX - 2, y - 6, 4, 2);
+      ctx.fillRect(drawX - 2, y + 4, 4, 2);
+      ctx.fillRect(drawX - 6, y - 2, 2, 4);
+      ctx.fillRect(drawX + 4, y - 2, 2, 4);
 
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(x - 2, y - 1, 2, 2);
-      ctx.fillRect(x + 2, y - 1, 2, 2);
+      ctx.fillRect(drawX - 2, y - 2, 1, 1);
+      ctx.fillRect(drawX + 2, y - 2, 1, 1);
     }
 
     // GLITCH
     if (enemy.type === "glitch") {
-      const offset = Math.floor(Date.now() / 100) % 3;
+      const glitchOffset = Math.floor(Date.now() / 100) % 3;
 
-      ctx.fillStyle = "rgba(180, 60, 255, 0.2)";
-      ctx.fillRect(x - 7, y - 7, 15, 15);
+      ctx.fillStyle = "#b44cff";
+      ctx.fillRect(drawX - 4, y - 4, 8, 8);
 
-      ctx.fillStyle = "#9d45ff";
-      ctx.fillRect(x - 4, y - 3, 8, 7);
-
-      ctx.fillStyle = "#e8a4ff";
-      ctx.fillRect(x - 6 + offset, y - 5, 3, 2);
-      ctx.fillRect(x + 3 - offset, y + 3, 4, 2);
+      ctx.fillStyle = "#e6aaff";
+      ctx.fillRect(drawX - 5 + glitchOffset, y - 2, 3, 2);
+      ctx.fillRect(drawX + 2 - glitchOffset, y + 1, 4, 2);
 
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(x - 2, y - 1, 2, 2);
-      ctx.fillRect(x + 2, y - 1, 2, 2);
+      ctx.fillRect(drawX - 1, y - 1, 2, 2);
     }
 
     // MALWARE
     if (enemy.type === "malware") {
-      ctx.fillStyle = "rgba(255, 120, 30, 0.2)";
-      ctx.fillRect(x - 8, y - 8, 17, 17);
+      ctx.fillStyle = "#ff9d32";
+      ctx.fillRect(drawX - 5, y - 4, 10, 8);
 
-      ctx.fillStyle = "#a34b2f";
-      ctx.fillRect(x - 5, y - 5, 11, 10);
+      ctx.fillStyle = "#ffcf70";
+      ctx.fillRect(drawX - 3, y - 6, 6, 2);
+      ctx.fillRect(drawX - 3, y + 4, 6, 2);
 
-      ctx.fillStyle = "#ff783f";
-      ctx.fillRect(x - 3, y - 3, 7, 6);
-
-      ctx.fillStyle = "#fff0c2";
-      ctx.fillRect(x - 3, y - 1, 2, 2);
-      ctx.fillRect(x + 2, y - 1, 2, 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(drawX - 3, y - 1, 2, 2);
+      ctx.fillRect(drawX + 2, y - 1, 2, 2);
     }
 
-    // Health bar
-    const maxHealth = {
-      virus: 3,
-      glitch: 2,
-      malware: 5,
-    };
+    // HEALTH BAR
+    const barWidth = 14;
+    const healthRatio = Math.max(0, enemy.health / enemy.maxHealth);
 
-    const barWidth = 12;
-    const healthWidth = Math.max(
-      0,
-      (enemy.health / maxHealth[enemy.type]) * barWidth,
-    );
+    ctx.fillStyle = "#25283d";
+    ctx.fillRect(x - 7, y - 11, barWidth, 2);
 
-    ctx.fillStyle = "#293448";
-    ctx.fillRect(x - 6, y - 11, barWidth, 2);
+    ctx.fillStyle =
+      healthRatio > 0.5
+        ? "#36ff91"
+        : healthRatio > 0.25
+          ? "#ffd447"
+          : "#ff315f";
 
-    ctx.fillStyle = "#4dffb5";
-    ctx.fillRect(x - 6, y - 11, healthWidth, 2);
-  }
+    ctx.fillRect(x - 7, y - 11, barWidth * healthRatio, 2);
+  });
 }
